@@ -1,164 +1,88 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pypdf import PdfReader
+"""Optional REST API over the same scoring engine as the Streamlit app.
+
+    uvicorn backend.main:app --reload
+    curl -H "X-API-Key: $API_KEY" -F resume=@cv.pdf -F "required_skills=Python, SQL" \
+         -F "job_title=Data Analyst" -F "job_description=..." localhost:8000/analyze
+"""
+import hmac
 import tempfile
-import os
-import json
-import requests
+from pathlib import Path
 
-app = FastAPI(title="AI HR Recruiter Backend")
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 
+from config import settings
+from genai.extraction import extract_resume_profile
+from genai.llm_client import get_client
+from services.anonymizer import anonymize
+from services.scoring import JobSpec, hybrid_score
+from utils.resume_parser import SUPPORTED_EXTENSIONS, ResumeParseError, extract_resume_text
+
+app = FastAPI(title="IntelliHire API")
+
+# Explicit origins only. A wildcard origin must never be combined with credentials.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-API-Key"],
 )
 
-OLLAMA_URL = "http://127.0.0.1:11434"
-MODEL_NAME = "phi3:latest"
 
-
-def extract_pdf_text(file_path: str) -> str:
-    reader = PdfReader(file_path)
-    text = ""
-
-    for page in reader.pages:
-        text += page.extract_text() or ""
-
-    return text.strip()
-
-
-def call_ollama(prompt: str) -> str:
-    response = requests.post(
-        f"{OLLAMA_URL}/api/chat",
-        json={
-            "model": MODEL_NAME,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "You are an expert HR recruiter. Return valid JSON only."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            "stream": False,
-            "format": "json",
-            "options": {
-                "temperature": 0.2
-            }
-        },
-        timeout=180
-    )
-
-    if response.status_code != 200:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Ollama error: {response.text}"
-        )
-
-    return response.json()["message"]["content"]
-
-
-@app.get("/")
-def home():
-    return {
-        "message": "AI HR Recruiter backend is running"
-    }
+def require_api_key(x_api_key: str = Header(default="")):
+    if not settings.API_KEY:
+        raise HTTPException(503, "Server has no API_KEY configured.")
+    if not hmac.compare_digest(x_api_key, settings.API_KEY):
+        raise HTTPException(401, "Invalid API key.")
 
 
 @app.get("/health")
 def health():
-    try:
-        response = requests.get(f"{OLLAMA_URL}/api/tags", timeout=10)
-
-        return {
-            "status": "ok",
-            "ollama_running": response.status_code == 200,
-            "model": MODEL_NAME
-        }
-
-    except Exception:
-        return {
-            "status": "error",
-            "ollama_running": False,
-            "message": "Ollama is not reachable"
-        }
+    return {"status": "ok", "llm_available": get_client().is_available(), "model": settings.OLLAMA_MODEL}
 
 
-@app.post("/analyze")
-async def analyze_candidate(
-    job_description: str = Form(...),
-    resume: UploadFile = File(...)
+@app.post("/analyze", dependencies=[Depends(require_api_key)])
+async def analyze(
+    job_title: str = Form(...),
+    job_description: str = Form(""),
+    required_skills: str = Form(...),
+    nice_to_have_skills: str = Form(""),
+    experience_required: str = Form(""),
+    min_education: str = Form("Any"),
+    use_llm: bool = Form(False),
+    resume: UploadFile = File(...),
 ):
-    if not resume.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF resumes are supported."
-        )
+    suffix = Path(resume.filename or "").suffix.lower()
+    if suffix not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(400, "Only PDF, DOCX or TXT resumes are supported.")
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
-        temp_file.write(await resume.read())
-        temp_path = temp_file.name
+    data = await resume.read()
+    if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File larger than {settings.MAX_UPLOAD_MB} MB.")
 
-    try:
-        resume_text = extract_pdf_text(temp_path)
-
-        if not resume_text:
-            raise HTTPException(
-                status_code=400,
-                detail="Could not extract text from resume PDF."
-            )
-
-        prompt = f"""
-Analyze the candidate resume against the job description.
-
-Return valid JSON only using this structure:
-
-{{
-  "candidate_score": 0,
-  "fit_level": "",
-  "matched_skills": [],
-  "missing_skills": [],
-  "strengths": [],
-  "weaknesses": [],
-  "summary": "",
-  "interview_questions": [],
-  "hiring_recommendation": ""
-}}
-
-Scoring rules:
-- 90-100: Excellent fit
-- 75-89: Strong fit
-- 60-74: Moderate fit
-- 40-59: Weak fit
-- 0-39: Poor fit
-
-Job Description:
-{job_description}
-
-Candidate Resume:
-{resume_text}
-"""
-
-        result_text = call_ollama(prompt)
-
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"resume{suffix}"
+        path.write_bytes(data)
         try:
-            result_json = json.loads(result_text)
-        except json.JSONDecodeError:
-            result_json = {
-                "raw_response": result_text
-            }
+            text = extract_resume_text(path)
+        except ResumeParseError as exc:
+            raise HTTPException(400, str(exc)) from exc
 
-        return {
-            "success": True,
-            "model": MODEL_NAME,
-            "result": result_json
-        }
+    anonymized, redactions = anonymize(text)
+    profile = extract_resume_profile(anonymized, use_llm=use_llm)
+    job = JobSpec(job_title, job_description, required_skills, nice_to_have_skills,
+                  experience_required, min_education)
+    result = hybrid_score(anonymized, profile, job)
 
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
+    return {
+        "score": result.total,
+        "ai_suggestion": result.decision,
+        "human_review_required": True,
+        "breakdown": result.components,
+        "matched_required": result.matched_must,
+        "missing_required": result.missing_must,
+        "extraction_source": profile.source,
+        "flags": profile.flags,
+        "redactions": redactions,
+    }

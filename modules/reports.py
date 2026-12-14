@@ -1,218 +1,104 @@
-import streamlit as st
 import pandas as pd
-from io import BytesIO
+import streamlit as st
 from fpdf import FPDF
 
-from database.models import (
-    get_candidates,
-    get_jobs,
-    get_screening_results,
-    get_interviews
-)
+from database import models
+
+DISCLAIMER = ("AI-generated decision support. Scores are suggestions; every hiring decision "
+              "must be made and documented by a human recruiter.")
 
 
-def clean_text(text):
-    """
-    FPDF has issues with some special characters.
-    This makes text safe for PDF.
-    """
-    if text is None:
-        return ""
-
-    return str(text).encode("latin-1", "replace").decode("latin-1")
+def clean_text(text) -> str:
+    """Core PDF fonts are latin-1 only; unsupported characters become '?'."""
+    return "" if text is None else str(text).encode("latin-1", "replace").decode("latin-1")
 
 
-def create_pdf_report(candidates, jobs, screening_results, interviews, hr_username):
-    """
-    Creates a PDF report and returns it as bytes.
-    """
-    pdf = FPDF()
+class _Pdf(FPDF):
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "I", 8)
+        self.cell(0, 6, clean_text(DISCLAIMER[:110]), align="C")
+
+
+def create_pdf_report(candidates, jobs, screening_results, interviews, hr_username) -> bytes:
+    pdf = _Pdf()
+    pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
-    pdf.set_font("Arial", "B", 16)
-    pdf.cell(0, 10, "IntelliHire HR Report", ln=True, align="C")
+    def heading(text, size=14):
+        pdf.set_font("Helvetica", "B", size)
+        pdf.multi_cell(0, 9, clean_text(text), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.ln(5)
+    def body(text, size=10):
+        pdf.set_font("Helvetica", "", size)
+        pdf.multi_cell(0, 6, clean_text(text), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Arial", "", 11)
-    pdf.cell(0, 8, f"Generated For: {clean_text(hr_username)}", ln=True)
+    heading("IntelliHire HR Report", 18)
+    body(f"Generated for: {hr_username}")
+    body(DISCLAIMER)
+    pdf.ln(3)
 
-    pdf.ln(5)
+    heading("Summary")
+    body(f"Candidates: {len(candidates)} | Jobs: {len(jobs)} | "
+         f"Screenings: {len(screening_results)} | Interview sets: {len(interviews)}")
+    pdf.ln(3)
 
-    # Summary
-    pdf.set_font("Arial", "B", 14)
-    pdf.cell(0, 10, "Summary", ln=True)
-
-    pdf.set_font("Arial", "", 11)
-    pdf.cell(0, 8, f"Total Candidates: {len(candidates)}", ln=True)
-    pdf.cell(0, 8, f"Total Jobs: {len(jobs)}", ln=True)
-    pdf.cell(0, 8, f"Screening Results: {len(screening_results)}", ln=True)
-    pdf.cell(0, 8, f"Interview Questions: {len(interviews)}", ln=True)
-
-    pdf.ln(5)
-
-    # Screening Results
-    pdf.set_font("Arial", "B", 14)
-    pdf.cell(0, 10, "Screening Results", ln=True)
-
+    heading("Screening results")
     if not screening_results:
-        pdf.set_font("Arial", "", 11)
-        pdf.cell(0, 8, "No screening results found.", ln=True)
-    else:
-        for result in screening_results:
-            pdf.set_font("Arial", "B", 11)
-            title = f"{result['candidate_name']} - {result['job_title']} | Score: {result['match_score']}%"
-            pdf.multi_cell(0, 8, clean_text(title))
+        body("No screening results found.")
+    for r in screening_results:
+        heading(f"{r['candidate_name']} - {r['job_title']} | {r['match_score']}/100 | "
+                f"AI suggestion: {r['suggested_decision'] or 'n/a'}", 11)
+        body(r["ai_match_analysis"] or r["ai_summary"] or "")
+        pdf.ln(2)
 
-            pdf.set_font("Arial", "", 10)
-            pdf.multi_cell(0, 7, clean_text(f"AI Summary: {result['ai_summary']}"))
-            pdf.multi_cell(0, 7, clean_text(f"AI Match Analysis: {result['ai_match_analysis']}"))
-            pdf.multi_cell(0, 7, clean_text(f"Created At: {result['created_at']}"))
-
-            pdf.ln(3)
-
-    pdf.ln(5)
-
-    # Interview Questions
-    pdf.set_font("Arial", "B", 14)
-    pdf.cell(0, 10, "Interview Questions", ln=True)
-
+    heading("Interview questions")
     if not interviews:
-        pdf.set_font("Arial", "", 11)
-        pdf.cell(0, 8, "No interview questions found.", ln=True)
-    else:
-        for interview in interviews:
-            pdf.set_font("Arial", "B", 11)
-            title = f"{interview['candidate_name']} - {interview['job_title']}"
-            pdf.multi_cell(0, 8, clean_text(title))
+        body("No interview questions found.")
+    for iv in interviews:
+        heading(f"{iv['candidate_name']} - {iv['job_title']}", 11)
+        body(iv["questions"])
+        pdf.ln(2)
 
-            pdf.set_font("Arial", "", 10)
-            pdf.multi_cell(0, 7, clean_text(interview["questions"]))
-
-            if "created_at" in interview.keys():
-                pdf.multi_cell(0, 7, clean_text(f"Created At: {interview['created_at']}"))
-
-            pdf.ln(3)
-
-    pdf_output = pdf.output(dest="S").encode("latin-1")
-    return pdf_output
+    return bytes(pdf.output())
 
 
-def create_screening_csv(screening_results):
-    """
-    Creates CSV bytes for screening results.
-    """
-    data = []
-
-    for result in screening_results:
-        data.append({
-            "Candidate": result["candidate_name"],
-            "Job": result["job_title"],
-            "Match Score": result["match_score"],
-            "AI Summary": result["ai_summary"],
-            "AI Match Analysis": result["ai_match_analysis"],
-            "Created At": result["created_at"]
-        })
-
-    df = pd.DataFrame(data)
-
-    if df.empty:
-        df = pd.DataFrame(columns=[
-            "Candidate",
-            "Job",
-            "Match Score",
-            "AI Summary",
-            "AI Match Analysis",
-            "Created At"
-        ])
-
-    return df.to_csv(index=False).encode("utf-8")
+def create_screening_csv(screening_results) -> bytes:
+    columns = ["Candidate", "Job", "Match Score", "AI Suggestion", "AI Summary", "Created At"]
+    rows = [{
+        "Candidate": r["candidate_name"], "Job": r["job_title"], "Match Score": r["match_score"],
+        "AI Suggestion": r["suggested_decision"], "AI Summary": r["ai_summary"],
+        "Created At": r["created_at"],
+    } for r in screening_results]
+    return pd.DataFrame(rows, columns=columns).to_csv(index=False).encode("utf-8")
 
 
 def show_reports_page():
     st.header("Reports")
+    user = st.session_state.username
 
-    # Small safety improvement
-    if "username" not in st.session_state or not st.session_state.username:
-        st.error("Please login first.")
-        return
+    candidates, jobs = models.get_candidates(user), models.get_jobs(user)
+    screenings, interviews = models.get_screening_results(user), models.get_interviews(user)
 
-    hr_username = st.session_state.username
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Candidates", len(candidates))
+    c2.metric("Jobs", len(jobs))
+    c3.metric("Screenings", len(screenings))
+    c4.metric("Interview sets", len(interviews))
 
-    candidates = get_candidates(hr_username)
-    jobs = get_jobs(hr_username)
-    screening_results = get_screening_results(hr_username)
-    interviews = get_interviews(hr_username)
+    st.subheader("Downloads")
+    if st.button("Prepare PDF report"):  # generated on demand, not on every rerun
+        st.session_state["pdf_report"] = create_pdf_report(candidates, jobs, screenings, interviews, user)
+    if "pdf_report" in st.session_state:
+        st.download_button("Download full PDF report", st.session_state["pdf_report"],
+                           file_name="intellihire_hr_report.pdf", mime="application/pdf",
+                           on_click=models.log_event, args=(user, "report_exported", "report", None, {"type": "pdf"}))
 
-    st.subheader("Summary")
+    st.download_button("Download screening CSV", create_screening_csv(screenings),
+                       file_name="screening_results.csv", mime="text/csv",
+                       on_click=models.log_event, args=(user, "report_exported", "report", None, {"type": "csv"}))
 
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Total Candidates", len(candidates))
-    col2.metric("Total Jobs", len(jobs))
-    col3.metric("Screening Results", len(screening_results))
-    col4.metric("Interview Questions", len(interviews))
-
-    st.divider()
-
-    # Download buttons
-    st.subheader("Download Reports")
-
-    pdf_report = create_pdf_report(
-        candidates,
-        jobs,
-        screening_results,
-        interviews,
-        hr_username
-    )
-
-    st.download_button(
-        label="Download Full PDF Report",
-        data=pdf_report,
-        file_name="intellihire_hr_report.pdf",
-        mime="application/pdf"
-    )
-
-    csv_report = create_screening_csv(screening_results)
-
-    st.download_button(
-        label="Download Screening CSV Report",
-        data=csv_report,
-        file_name="screening_results.csv",
-        mime="text/csv"
-    )
-
-    st.divider()
-
-    st.subheader("Screening Results")
-
-    if not screening_results:
-        st.info("No screening results found.")
-    else:
-        for result in screening_results:
-            with st.expander(
-                f"{result['candidate_name']} - {result['job_title']} | Score: {result['match_score']}%"
-            ):
-                st.write("**AI Summary:**")
-                st.write(result["ai_summary"])
-
-                st.write("**AI Match Analysis:**")
-                st.write(result["ai_match_analysis"])
-
-                st.caption(f"Created at: {result['created_at']}")
-
-    st.divider()
-
-    st.subheader("Interview Questions")
-
-    if not interviews:
-        st.info("No interview questions found.")
-    else:
-        for interview in interviews:
-            with st.expander(
-                f"{interview['candidate_name']} - {interview['job_title']}"
-            ):
-                st.write(interview["questions"])
-
-                if "created_at" in interview.keys():
-                    st.caption(f"Created at: {interview['created_at']}")
+    st.subheader("Screening results")
+    for r in screenings:
+        with st.expander(f"{r['candidate_name']} - {r['job_title']} | {r['match_score']}/100"):
+            st.text(r["ai_match_analysis"])

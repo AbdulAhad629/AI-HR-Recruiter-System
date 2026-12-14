@@ -1,0 +1,345 @@
+{
+ "n_resumes": 40,
+ "n_jobs": 5,
+ "positives": 20,
+ "embedding_backend": "tfidf",
+ "metrics": {
+  "keyword_baseline": {
+   "spearman_mean": 0.542,
+   "ndcg_mean": 0.867,
+   "precision_at_3_mean": 0.867,
+   "auc_pooled": 0.766,
+   "fixed_thr": 60,
+   "fixed_precision": 0.8,
+   "fixed_recall": 0.6,
+   "fixed_f1": 0.686,
+   "best_thr": 50.0,
+   "best_precision": 0.667,
+   "best_recall": 0.9,
+   "best_f1": 0.766,
+   "held_out": {
+    "dev_threshold": 50.0,
+    "dev_f1": 0.774,
+    "test_precision": 0.75,
+    "test_recall": 0.75,
+    "test_f1": 0.75,
+    "test_auc": 0.797
+   }
+  },
+  "skills_only": {
+   "spearman_mean": 0.621,
+   "ndcg_mean": 0.939,
+   "precision_at_3_mean": 0.8,
+   "auc_pooled": 0.792,
+   "fixed_thr": 60,
+   "fixed_precision": 0.778,
+   "fixed_recall": 0.7,
+   "fixed_f1": 0.737,
+   "best_thr": 58.333333333333336,
+   "best_precision": 0.72,
+   "best_recall": 0.9,
+   "best_f1": 0.8,
+   "held_out": {
+    "dev_threshold": 58.3,
+    "dev_f1": 0.828,
+    "test_precision": 0.75,
+    "test_recall": 0.75,
+    "test_f1": 0.75,
+    "test_auc": 0.797
+   }
+  },
+  "skills_plus_semantic": {
+   "spearman_mean": 0.587,
+   "ndcg_mean": 0.834,
+   "precision_at_3_mean": 0.667,
+   "auc_pooled": 0.788,
+   "fixed_thr": 60,
+   "fixed_precision": 0.786,
+   "fixed_recall": 0.55,
+   "fixed_f1": 0.647,
+   "best_thr": 48.594545454545454,
+   "best_precision": 0.75,
+   "best_recall": 0.9,
+   "best_f1": 0.818,
+   "held_out": {
+    "dev_threshold": 48.6,
+    "dev_f1": 0.857,
+    "test_precision": 0.75,
+    "test_recall": 0.75,
+    "test_f1": 0.75,
+    "test_auc": 0.828
+   }
+  },
+  "hybrid_full": {
+   "spearman_mean": 0.693,
+   "ndcg_mean": 0.903,
+   "precision_at_3_mean": 0.8,
+   "auc_pooled": 0.82,
+   "fixed_thr": 60,
+   "fixed_precision": 0.778,
+   "fixed_recall": 0.7,
+   "fixed_f1": 0.737,
+   "best_thr": 55.0,
+   "best_precision": 0.727,
+   "best_recall": 0.8,
+   "best_f1": 0.762,
+   "held_out": {
+    "dev_threshold": 55.0,
+    "dev_f1": 0.786,
+    "test_precision": 0.833,
+    "test_recall": 0.625,
+    "test_f1": 0.714,
+    "test_auc": 0.859
+   }
+  }
+ },
+ "auc_diff_hybrid_minus_baseline": {
+  "mean": 0.053,
+  "ci95": [
+   -0.096,
+   0.205
+  ]
+ },
+ "per_resume": [
+  {
+   "id": "ml_engineer-1",
+   "grade": 3,
+   "baseline": 75.0,
+   "hybrid": 90.8
+  },
+  {
+   "id": "ml_engineer-2",
+   "grade": 3,
+   "baseline": 75.0,
+   "hybrid": 77.6
+  },
+  {
+   "id": "ml_engineer-3",
+   "grade": 2,
+   "baseline": 50.0,
+   "hybrid": 55.0
+  },
+  {
+   "id": "ml_engineer-4",
+   "grade": 2,
+   "baseline": 75.0,
+   "hybrid": 86.5
+  },
+  {
+   "id": "ml_engineer-5",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 43.1
+  },
+  {
+   "id": "ml_engineer-6",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 53.1
+  },
+  {
+   "id": "ml_engineer-7",
+   "grade": 0,
+   "baseline": 100.0,
+   "hybrid": 60.0
+  },
+  {
+   "id": "ml_engineer-8",
+   "grade": 0,
+   "baseline": 25.0,
+   "hybrid": 6.8
+  },
+  {
+   "id": "backend_dev-1",
+   "grade": 3,
+   "baseline": 50.0,
+   "hybrid": 76.1
+  },
+  {
+   "id": "backend_dev-2",
+   "grade": 3,
+   "baseline": 75.0,
+   "hybrid": 58.8
+  },
+  {
+   "id": "backend_dev-3",
+   "grade": 2,
+   "baseline": 50.0,
+   "hybrid": 66.9
+  },
+  {
+   "id": "backend_dev-4",
+   "grade": 2,
+   "baseline": 75.0,
+   "hybrid": 67.4
+  },
+  {
+   "id": "backend_dev-5",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 68.9
+  },
+  {
+   "id": "backend_dev-6",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 39.3
+  },
+  {
+   "id": "backend_dev-7",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 35.3
+  },
+  {
+   "id": "backend_dev-8",
+   "grade": 0,
+   "baseline": 25.0,
+   "hybrid": 55.9
+  },
+  {
+   "id": "data_analyst-1",
+   "grade": 3,
+   "baseline": 75.0,
+   "hybrid": 80.5
+  },
+  {
+   "id": "data_analyst-2",
+   "grade": 3,
+   "baseline": 50.0,
+   "hybrid": 61.8
+  },
+  {
+   "id": "data_analyst-3",
+   "grade": 2,
+   "baseline": 75.0,
+   "hybrid": 72.1
+  },
+  {
+   "id": "data_analyst-4",
+   "grade": 2,
+   "baseline": 75.0,
+   "hybrid": 31.6
+  },
+  {
+   "id": "data_analyst-5",
+   "grade": 1,
+   "baseline": 25.0,
+   "hybrid": 44.5
+  },
+  {
+   "id": "data_analyst-6",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 69.3
+  },
+  {
+   "id": "data_analyst-7",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 5.9
+  },
+  {
+   "id": "data_analyst-8",
+   "grade": 0,
+   "baseline": 100.0,
+   "hybrid": 59.4
+  },
+  {
+   "id": "frontend_dev-1",
+   "grade": 3,
+   "baseline": 50.0,
+   "hybrid": 65.5
+  },
+  {
+   "id": "frontend_dev-2",
+   "grade": 3,
+   "baseline": 100.0,
+   "hybrid": 75.7
+  },
+  {
+   "id": "frontend_dev-3",
+   "grade": 2,
+   "baseline": 100.0,
+   "hybrid": 76.2
+  },
+  {
+   "id": "frontend_dev-4",
+   "grade": 2,
+   "baseline": 100.0,
+   "hybrid": 76.0
+  },
+  {
+   "id": "frontend_dev-5",
+   "grade": 1,
+   "baseline": 50.0,
+   "hybrid": 64.3
+  },
+  {
+   "id": "frontend_dev-6",
+   "grade": 1,
+   "baseline": 100.0,
+   "hybrid": 49.1
+  },
+  {
+   "id": "frontend_dev-7",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 28.7
+  },
+  {
+   "id": "frontend_dev-8",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 0.0
+  },
+  {
+   "id": "hr_coordinator-1",
+   "grade": 3,
+   "baseline": 100.0,
+   "hybrid": 79.6
+  },
+  {
+   "id": "hr_coordinator-2",
+   "grade": 3,
+   "baseline": 50.0,
+   "hybrid": 34.8
+  },
+  {
+   "id": "hr_coordinator-3",
+   "grade": 2,
+   "baseline": 0.0,
+   "hybrid": 35.5
+  },
+  {
+   "id": "hr_coordinator-4",
+   "grade": 2,
+   "baseline": 25.0,
+   "hybrid": 28.8
+  },
+  {
+   "id": "hr_coordinator-5",
+   "grade": 1,
+   "baseline": 25.0,
+   "hybrid": 34.5
+  },
+  {
+   "id": "hr_coordinator-6",
+   "grade": 1,
+   "baseline": 0.0,
+   "hybrid": 35.3
+  },
+  {
+   "id": "hr_coordinator-7",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 11.8
+  },
+  {
+   "id": "hr_coordinator-8",
+   "grade": 0,
+   "baseline": 0.0,
+   "hybrid": 0.0
+  }
+ ]
+}

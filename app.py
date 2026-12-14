@@ -1,81 +1,56 @@
 import streamlit as st
-from database.db import init_db
+
+from auth import security
 from auth.login import login_form, logout_button
-from modules.dashboard import show_dashboard_page
-from modules.jobs import show_jobs_page
-from modules.resume_upload import show_resume_upload_page
+from database.db import init_db
+from modules.audit import show_audit_page
 from modules.candidates import show_candidates_page
-from modules.screening import show_screening_page
+from modules.dashboard import show_dashboard_page
+from modules.evaluation import show_evaluation_page
 from modules.interview import show_interview_page
+from modules.jobs import show_jobs_page
+from modules.ranking import show_ranking_page
 from modules.reports import show_reports_page
+from modules.resume_upload import show_resume_upload_page
+from modules.screening import show_screening_page
+
+st.set_page_config(page_title="IntelliHire - AI HR Recruiter", page_icon="🧑‍💼", layout="wide")
 
 
-st.set_page_config(
-    page_title="The IntelliHire Management System",
-    page_icon="🧑‍💼",
-    layout="wide"
-)
+@st.cache_resource
+def _bootstrap():
+    init_db()
+    security.migrate_plaintext_passwords()
+    security.bootstrap_admin_from_env()
+    return True
 
-# Initialize database
-init_db()
 
-# Initialize session variables
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
+_bootstrap()
 
-if "username" not in st.session_state:
-    st.session_state.username = ""
+for key, default in (("logged_in", False), ("username", ""), ("role", "")):
+    st.session_state.setdefault(key, default)
 
-if "role" not in st.session_state:
-    st.session_state.role = ""
-
-# App title
-st.title("🧑‍💼 The IntelliHire Management System")
-st.caption("Free GenAI version using Ollama local LLM")
-
-# Authentication check
 if not st.session_state.logged_in:
     login_form()
     st.stop()
 
-# Sidebar logout
+st.title("🧑‍💼 IntelliHire - AI HR Recruiter")
+st.caption("Explainable hybrid screening with a local LLM (Ollama). AI suggests, humans decide.")
+
 logout_button()
-
 st.sidebar.markdown("---")
-st.sidebar.success(f"Welcome, {st.session_state.username}")
 
-# Navigation
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "Jobs",
-        "Upload Resume",
-        "Candidates",
-        "Screening",
-        "Interview",
-        "Reports"
-    ]
-)
+PAGES = {
+    "Dashboard": show_dashboard_page,
+    "Jobs": show_jobs_page,
+    "Upload Resume": show_resume_upload_page,
+    "Candidates": show_candidates_page,
+    "Screening": show_screening_page,
+    "Ranking & Pipeline": show_ranking_page,
+    "Interview": show_interview_page,
+    "Reports": show_reports_page,
+    "Audit Log": show_audit_page,
+    "Evaluation": show_evaluation_page,
+}
 
-# Page routing
-if page == "Dashboard":
-    show_dashboard_page()
-
-elif page == "Jobs":
-    show_jobs_page()
-
-elif page == "Upload Resume":
-    show_resume_upload_page()
-
-elif page == "Candidates":
-    show_candidates_page()
-
-elif page == "Screening":
-    show_screening_page()
-
-elif page == "Interview":
-    show_interview_page()
-
-elif page == "Reports":
-    show_reports_page()
+PAGES[st.sidebar.radio("Navigation", list(PAGES))]()

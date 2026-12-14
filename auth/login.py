@@ -1,123 +1,97 @@
 import streamlit as st
-from database.db import get_connection
 
-
-def create_user_table():
-    """
-    Creates users table if it does not already exist.
-    Also creates one default admin account if no admin exists.
-    """
-    conn = get_connection()
-
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL,
-            role TEXT NOT NULL
-        )
-    """)
-
-    default_user = conn.execute(
-        "SELECT * FROM users WHERE username = ?",
-        ("admin",)
-    ).fetchone()
-
-    if not default_user:
-        conn.execute(
-            "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-            ("admin", "admin123", "HR")
-        )
-        conn.commit()
-
-    conn.close()
+from auth import security, ui
+from config import settings
+from database import models
 
 
 def login_form():
-    create_user_table()
+    ui.inject_login_style()
+    left, right = st.columns([1.15, 1], gap="large")
 
-    st.subheader("HR Authentication")
+    with left:
+        ui.render_panel()
 
-    tab1, tab2 = st.tabs(["Login", "Sign Up"])
+    with right:
+        # First run: no accounts yet -> create the first admin (no default credentials).
+        if models.count_users() == 0:
+            _first_run_form()
+            return
 
-    # ---------------- LOGIN TAB ----------------
-    with tab1:
-        st.markdown("### Login")
+        ui.heading("Sign in", "Use your recruiter account to continue.")
+        tabs = ["Log in"] + (["Create account"] if settings.ALLOW_SIGNUP else [])
+        rendered = st.tabs(tabs)
 
-        username = st.text_input("Username", key="login_username")
-        password = st.text_input("Password", type="password", key="login_password")
+        with rendered[0]:
+            _login_tab()
+        if settings.ALLOW_SIGNUP:
+            with rendered[1]:
+                _signup_tab()
+        ui.note("Hiring decisions are always yours. Logins and decisions are recorded in the audit log.")
 
-        st.info("Default Login: admin / admin123")
 
-        if st.button("Login", key="login_button"):
-            if not username or not password:
-                st.error("Please enter username and password.")
-                return
-
-            conn = get_connection()
-            user = conn.execute(
-                "SELECT * FROM users WHERE username = ? AND password = ?",
-                (username, password)
-            ).fetchone()
-            conn.close()
-
-            if user:
-                st.session_state.logged_in = True
-                st.session_state.username = user["username"]
-                st.session_state.role = user["role"]
-                st.success("Login successful.")
-                st.rerun()
+def _first_run_form():
+    ui.heading("Set up IntelliHire", "Create the account that will manage this workspace.")
+    st.info("No accounts yet. Create the first administrator account.")
+    with st.form("first_admin"):
+        username = st.text_input("Admin username", placeholder="e.g. ahad")
+        password = st.text_input("Password", type="password")
+        confirm = st.text_input("Confirm password", type="password")
+        ui.hint("At least 8 characters, with letters and numbers.")
+        if st.form_submit_button("Create admin account"):
+            error = security.register_user(username, password, confirm, role="HR Admin")
+            if error:
+                st.error(error)
             else:
-                st.error("Invalid username or password.")
+                st.success("Admin account created. Log in to continue.")
+                st.rerun()
 
-    # ---------------- SIGNUP TAB ----------------
-    with tab2:
-        st.markdown("### Create HR Account")
 
-        new_username = st.text_input("New Username", key="signup_username")
-        new_password = st.text_input("New Password", type="password", key="signup_password")
-        confirm_password = st.text_input("Confirm Password", type="password", key="confirm_password")
+def _login_tab():
+    with st.form("login_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Log in")
 
-        if st.button("Sign Up", key="signup_button"):
-            if not new_username or not new_password or not confirm_password:
-                st.error("Please fill all fields.")
-                return
+    if not submitted:
+        return
+    if not username or not password:
+        st.error("Please enter username and password.")
+        return
 
-            if new_password != confirm_password:
-                st.error("Passwords do not match.")
-                return
+    user, error = security.authenticate(username, password)
+    if error:
+        st.error(error)
+        return
 
-            if len(new_password) < 6:
-                st.error("Password must be at least 6 characters long.")
-                return
+    st.session_state.logged_in = True
+    st.session_state.username = user["username"]
+    st.session_state.role = user["role"]
+    st.rerun()
 
-            conn = get_connection()
 
-            existing_user = conn.execute(
-                "SELECT * FROM users WHERE username = ?",
-                (new_username,)
-            ).fetchone()
+def _signup_tab():
+    with st.form("signup_form"):
+        username = st.text_input("Username", key="signup_user", help="3-32 characters: letters, numbers, . _ -")
+        password = st.text_input("Password", type="password", key="signup_pw")
+        confirm = st.text_input("Confirm password", type="password", key="signup_pw2")
+        ui.hint("At least 8 characters, with letters and numbers.")
+        submitted = st.form_submit_button("Create account")
 
-            if existing_user:
-                st.error("Username already exists. Please choose another username.")
-                conn.close()
-                return
-
-            conn.execute(
-                "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-                (new_username, new_password, "HR")
-            )
-            conn.commit()
-            conn.close()
-
-            st.success("Account created successfully. Please login now.")
+    if submitted:
+        error = security.register_user(username, password, confirm)
+        if error:
+            st.error(error)
+        else:
+            st.success("Account created. Switch to Log in to continue.")
 
 
 def logout_button():
-    if "username" in st.session_state:
-        st.sidebar.write(f"Logged in as: {st.session_state.username}")
+    if st.session_state.get("username"):
+        st.sidebar.write(f"Logged in as: {st.session_state.username} ({st.session_state.role})")
 
     if st.sidebar.button("Logout"):
+        models.log_event(st.session_state.username, "logout", "user")
         st.session_state.logged_in = False
         st.session_state.username = ""
         st.session_state.role = ""

@@ -1,0 +1,4 @@
+# Optional: dense semantic embeddings (downloads ~90 MB model on first use).
+# Without this the app falls back to TF-IDF automatically.
+-r requirements.txt
+sentence-transformers>=3,<6

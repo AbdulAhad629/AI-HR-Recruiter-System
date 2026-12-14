@@ -1,0 +1,327 @@
+{
+ "description": "Synthetic, author-labelled evaluation set. grade: 3=ideal 2=good 1=borderline 0=poor; positive = grade>=2. Replace/extend with real anonymised resumes for a stronger evaluation.",
+ "jobs": {
+  "ml_engineer": {
+   "title": "Machine Learning Engineer",
+   "description": "Design, train and deploy machine learning models for production NLP and recommendation systems.",
+   "required_skills": "Python, machine learning, PyTorch, Docker",
+   "nice_to_have_skills": "AWS, NLP",
+   "experience_required": "3+ years",
+   "min_education": "Bachelor"
+  },
+  "backend_dev": {
+   "title": "Backend Developer",
+   "description": "Build and maintain scalable web services and APIs for our platform.",
+   "required_skills": "Python, REST API, PostgreSQL, Docker",
+   "nice_to_have_skills": "Redis, Kubernetes, CI/CD",
+   "experience_required": "2+ years",
+   "min_education": "Bachelor"
+  },
+  "data_analyst": {
+   "title": "Data Analyst",
+   "description": "Analyse business data, build dashboards and present insights to stakeholders.",
+   "required_skills": "SQL, Excel, data visualization, statistics",
+   "nice_to_have_skills": "Python, Tableau",
+   "experience_required": "1+ years",
+   "min_education": "Bachelor"
+  },
+  "frontend_dev": {
+   "title": "Frontend Developer",
+   "description": "Build responsive, accessible user interfaces for our web application.",
+   "required_skills": "JavaScript, React, HTML, CSS",
+   "nice_to_have_skills": "TypeScript, Redux",
+   "experience_required": "2+ years",
+   "min_education": "Any"
+  },
+  "hr_coordinator": {
+   "title": "Recruitment Coordinator",
+   "description": "Support the hiring process: source candidates, schedule and conduct interviews, and keep candidates and managers informed.",
+   "required_skills": "recruitment, interviewing, communication, applicant tracking system",
+   "nice_to_have_skills": "Excel",
+   "experience_required": "2+ years",
+   "min_education": "Bachelor"
+  }
+ },
+ "resumes": [
+  {
+   "id": "ml_engineer-1",
+   "job": "ml_engineer",
+   "grade": 3,
+   "note": "senior, all must-haves",
+   "text": "Senior ML engineer with 5 years of experience. Trained and deployed NLP and recommendation models in PyTorch, packaged with Docker and served on AWS SageMaker. Python is my main language. MSc Computer Science. Led a team of three and mentored interns."
+  },
+  {
+   "id": "ml_engineer-2",
+   "job": "ml_engineer",
+   "grade": 3,
+   "note": "all must-haves, dates",
+   "text": "ML Engineer, Mar 2020 - Present at FinTechCo. Built fraud-detection models with scikit-learn and PyTorch, plus retraining pipelines running in Docker on Kubernetes. Python daily.\nBS Computer Science, 2016 - 2020."
+  },
+  {
+   "id": "ml_engineer-3",
+   "job": "ml_engineer",
+   "grade": 2,
+   "note": "TensorFlow instead of PyTorch",
+   "text": "Data scientist with 4 years of experience. Python, TensorFlow and Keras for image classifiers, deployed behind Flask in Docker containers. Less exposure to PyTorch. BS Statistics."
+  },
+  {
+   "id": "ml_engineer-4",
+   "job": "ml_engineer",
+   "grade": 2,
+   "note": "no hands-on Docker",
+   "text": "Machine learning engineer, 3 years. Built NLP pipelines with HuggingFace transformers on PyTorch using Python. Deployment was handled by the platform team; I have only used Docker for local testing. MS in Data Science."
+  },
+  {
+   "id": "ml_engineer-5",
+   "job": "ml_engineer",
+   "grade": 1,
+   "note": "junior",
+   "text": "Recent graduate, BS Computer Science 2025. Final year project on sentiment analysis in Python with PyTorch. Six month internship at a startup labelling data. Knows Docker basics."
+  },
+  {
+   "id": "ml_engineer-6",
+   "job": "ml_engineer",
+   "grade": 1,
+   "note": "career changer",
+   "text": "Software engineer with 6 years of Java and Spring Boot microservices on AWS. Completed an online machine learning specialization and one small Python project. Looking to move into ML."
+  },
+  {
+   "id": "ml_engineer-7",
+   "job": "ml_engineer",
+   "grade": 0,
+   "note": "keyword stuffing, no evidence",
+   "text": "Skills: Python, machine learning, PyTorch, Docker, Kubernetes, AWS, NLP, TensorFlow, SQL, Java, C++.\nObjective: obtain a challenging position in a reputed organisation. Certificates pending."
+  },
+  {
+   "id": "ml_engineer-8",
+   "job": "ml_engineer",
+   "grade": 0,
+   "note": "shares words only",
+   "text": "Machine operator in a manufacturing plant for 7 years. Operate CNC machines, learning new tooling quickly, safety trainer for new staff. Diploma in mechanical technology."
+  },
+  {
+   "id": "backend_dev-1",
+   "job": "backend_dev",
+   "grade": 3,
+   "note": "all must + nice",
+   "text": "Backend developer, Jul 2021 - Present. Designed RESTful APIs in FastAPI and Django, PostgreSQL schema design and query tuning, Redis caching, Docker deployments with GitHub Actions. BS Software Engineering."
+  },
+  {
+   "id": "backend_dev-2",
+   "job": "backend_dev",
+   "grade": 3,
+   "note": "all must + k8s",
+   "text": "3.5 years building Python services. Built REST APIs serving 2M requests per day on Postgres, containerised with Docker and deployed on Kubernetes. BSc Computer Science."
+  },
+  {
+   "id": "backend_dev-3",
+   "job": "backend_dev",
+   "grade": 2,
+   "note": "MySQL mostly",
+   "text": "Full-stack developer, 2 years. Django REST framework, MySQL and some Postgres, Docker for local development. Frontend work in React. BS Information Technology."
+  },
+  {
+   "id": "backend_dev-4",
+   "job": "backend_dev",
+   "grade": 2,
+   "note": "paraphrased skills",
+   "text": "Python developer, Aug 2022 - Present. Flask microservices exposing JSON endpoints, PostgreSQL through SQLAlchemy, shipped as containers with docker compose. B.Tech."
+  },
+  {
+   "id": "backend_dev-5",
+   "job": "backend_dev",
+   "grade": 1,
+   "note": "wrong stack",
+   "text": "Node.js backend developer, 3 years. Express REST APIs, MongoDB, Docker. Self-taught Python in side projects. BS Computer Science."
+  },
+  {
+   "id": "backend_dev-6",
+   "job": "backend_dev",
+   "grade": 1,
+   "note": "junior",
+   "text": "Junior developer, 6 month internship. Wrote Python scripts and a small Flask API, used SQLite. Currently learning Docker. BS Computer Science 2025."
+  },
+  {
+   "id": "backend_dev-7",
+   "job": "backend_dev",
+   "grade": 0,
+   "note": "unrelated",
+   "text": "Graphic designer with 5 years in branding and Adobe Illustrator. Built a portfolio website from a template. Bachelor of Fine Arts."
+  },
+  {
+   "id": "backend_dev-8",
+   "job": "backend_dev",
+   "grade": 0,
+   "note": "explicitly lacks",
+   "text": "Oracle database administrator, 8 years: backups, RAC, PL/SQL tuning. No programming beyond SQL scripting, no experience with Python or containers. BS Information Systems."
+  },
+  {
+   "id": "data_analyst-1",
+   "job": "data_analyst",
+   "grade": 3,
+   "note": "strong all-round",
+   "text": "Data analyst, Jan 2021 - Present at RetailCo. Wrote complex SQL queries, built Tableau dashboards for sales, advanced Excel (pivot tables, lookups), A/B testing and hypothesis tests. pandas in Python for data cleaning. BS Statistics."
+  },
+  {
+   "id": "data_analyst-2",
+   "job": "data_analyst",
+   "grade": 3,
+   "note": "BI analyst",
+   "text": "Two years as a business intelligence analyst: SQL Server reporting, Power BI dashboards, Excel models, regression analysis and forecasting. BBA with analytics minor."
+  },
+  {
+   "id": "data_analyst-3",
+   "job": "data_analyst",
+   "grade": 2,
+   "note": "basic SQL",
+   "text": "Marketing analyst, 3 years. Excel power user, Looker Studio dashboards, basic SQL, campaign statistics including significance tests. BA Economics."
+  },
+  {
+   "id": "data_analyst-4",
+   "job": "data_analyst",
+   "grade": 2,
+   "note": "fresh grad with internship",
+   "text": "Fresh graduate in Statistics, 2025. University projects: SQL database design, charts in matplotlib and Excel, regression models. Four month analytics internship."
+  },
+  {
+   "id": "data_analyst-5",
+   "job": "data_analyst",
+   "grade": 1,
+   "note": "Excel only",
+   "text": "Accountant, 4 years. Heavy Excel use, financial reporting and reconciliations. Took an online course on SQL. B.Com."
+  },
+  {
+   "id": "data_analyst-6",
+   "job": "data_analyst",
+   "grade": 1,
+   "note": "engineer not analyst",
+   "text": "Data engineer, 3 years building ETL pipelines in Spark and Airflow with Python. Dashboards are someone else's job and my statistics background is limited. BS Computer Science."
+  },
+  {
+   "id": "data_analyst-7",
+   "job": "data_analyst",
+   "grade": 0,
+   "note": "unrelated",
+   "text": "Warehouse supervisor, 5 years; manage inventory counts and shift schedules. Comfortable with email and simple spreadsheets. High school diploma and forklift certificate."
+  },
+  {
+   "id": "data_analyst-8",
+   "job": "data_analyst",
+   "grade": 0,
+   "note": "keyword stuffing",
+   "text": "Skills: Excel, SQL, data visualization, statistics, Python, Tableau, R, SAS, SPSS, Power BI. Seeking opportunities in analytics."
+  },
+  {
+   "id": "frontend_dev-1",
+   "job": "frontend_dev",
+   "grade": 3,
+   "note": "strong",
+   "text": "Frontend engineer, 4 years. React and TypeScript single page apps, Redux Toolkit for state, semantic HTML5 and responsive CSS with Sass, Jest tests. Built a design system used by 12 teams."
+  },
+  {
+   "id": "frontend_dev-2",
+   "job": "frontend_dev",
+   "grade": 3,
+   "note": "strong, dates",
+   "text": "UI developer, Sep 2020 - Present. Built analytics dashboards with React hooks and modern JavaScript, CSS Grid and Flexbox, accessible HTML (WCAG). Next.js and Vite tooling."
+  },
+  {
+   "id": "frontend_dev-3",
+   "job": "frontend_dev",
+   "grade": 2,
+   "note": "Vue not React",
+   "text": "Vue.js developer, 3 years. JavaScript, HTML, CSS, Vuex. Built two small React apps at hackathons. BS Computer Science."
+  },
+  {
+   "id": "frontend_dev-4",
+   "job": "frontend_dev",
+   "grade": 2,
+   "note": "mostly backend",
+   "text": "Full-stack engineer (Django and React), 2 years. React components, JavaScript, HTML and CSS, REST integration. Primarily backend focused."
+  },
+  {
+   "id": "frontend_dev-5",
+   "job": "frontend_dev",
+   "grade": 1,
+   "note": "legacy stack",
+   "text": "WordPress developer, 5 years: PHP themes, jQuery, HTML and CSS customisation. Starting to learn React."
+  },
+  {
+   "id": "frontend_dev-6",
+   "job": "frontend_dev",
+   "grade": 1,
+   "note": "bootcamp",
+   "text": "Bootcamp graduate (2025): React, JavaScript, HTML and CSS projects such as a todo app and a weather app. No professional experience yet."
+  },
+  {
+   "id": "frontend_dev-7",
+   "job": "frontend_dev",
+   "grade": 0,
+   "note": "backend only",
+   "text": "Backend Java developer, 6 years: Spring Boot, Kafka, Oracle. Have never worked on user interfaces."
+  },
+  {
+   "id": "frontend_dev-8",
+   "job": "frontend_dev",
+   "grade": 0,
+   "note": "unrelated",
+   "text": "Content writer and social media manager. Use Canva for posts and schedule campaigns; wrote blog posts about web trends."
+  },
+  {
+   "id": "hr_coordinator-1",
+   "job": "hr_coordinator",
+   "grade": 3,
+   "note": "exact fit",
+   "text": "Recruiter with 3 years in agency and in-house roles. Full-cycle recruitment, structured interviewing, sourcing on LinkedIn, Greenhouse applicant tracking system, strong communication with hiring managers. BBA in HR. Excel reporting."
+  },
+  {
+   "id": "hr_coordinator-2",
+   "job": "hr_coordinator",
+   "grade": 3,
+   "note": "coordinator",
+   "text": "Talent acquisition coordinator, Feb 2022 - Present. Scheduling interviews, candidate communication, maintaining Lever as the applicant tracking system, onboarding paperwork and weekly Excel hiring reports. BS Psychology."
+  },
+  {
+   "id": "hr_coordinator-3",
+   "job": "hr_coordinator",
+   "grade": 2,
+   "note": "generalist",
+   "text": "HR generalist, 4 years: handled hiring for 20 roles, ran first-round interviews, payroll and employee queries. Used Zoho Recruit. MBA in Human Resources."
+  },
+  {
+   "id": "hr_coordinator-4",
+   "job": "hr_coordinator",
+   "grade": 2,
+   "note": "junior recruiter",
+   "text": "Recruitment intern then junior recruiter (1.5 years): sourced candidates, screened CVs, phone screens, kept tracker spreadsheets. BBA."
+  },
+  {
+   "id": "hr_coordinator-5",
+   "job": "hr_coordinator",
+   "grade": 1,
+   "note": "adjacent",
+   "text": "Customer support lead, 5 years. Great communication skills, coached new hires and sat on two interview panels. BA English."
+  },
+  {
+   "id": "hr_coordinator-6",
+   "job": "hr_coordinator",
+   "grade": 1,
+   "note": "admin",
+   "text": "Office administrator, 3 years: calendars, filing and some HR paperwork. Strong Excel. Interested in a recruiting career."
+  },
+  {
+   "id": "hr_coordinator-7",
+   "job": "hr_coordinator",
+   "grade": 0,
+   "note": "unrelated",
+   "text": "Software tester, 4 years, Selenium test automation and Jira defect tracking. BS Computer Science."
+  },
+  {
+   "id": "hr_coordinator-8",
+   "job": "hr_coordinator",
+   "grade": 0,
+   "note": "unrelated",
+   "text": "Fresh graduate in Mechanical Engineering. Final-year project on heat exchangers. Interested in design roles."
+  }
+ ]
+}

@@ -1,58 +1,62 @@
 from pathlib import Path
 
-import pdfplumber
 import docx2txt
+import pdfplumber
+
+SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+MIN_TEXT_CHARS = 80  # below this a PDF is almost certainly a scan / image-only file
 
 
-def extract_resume_text(file_path):
-    """
-    Extract text from PDF, DOCX, or TXT resume files.
-    """
-    file_path = Path(file_path)
-    extension = file_path.suffix.lower()
+class ResumeParseError(ValueError):
+    """The file could not be turned into usable text. The message is user-facing."""
+
+
+def extract_resume_text(file_path) -> str:
+    """Extract text from PDF/DOCX/TXT. Raises ResumeParseError instead of returning
+    an error string (which used to be stored in the database as if it were the resume)."""
+    path = Path(file_path)
+    extension = path.suffix.lower()
 
     if extension == ".pdf":
-        return extract_text_from_pdf(file_path)
-
+        text = extract_text_from_pdf(path)
     elif extension == ".docx":
-        return extract_text_from_docx(file_path)
-
+        text = extract_text_from_docx(path)
     elif extension == ".txt":
-        return extract_text_from_txt(file_path)
-
+        text = extract_text_from_txt(path)
     else:
-        return ""
+        raise ResumeParseError(f"Unsupported file type '{extension}'. Use PDF, DOCX or TXT.")
+
+    text = text.strip()
+    if len(text) < MIN_TEXT_CHARS:
+        raise ResumeParseError(
+            "Almost no text could be extracted. If this is a scanned/image PDF, "
+            "please upload a text-based PDF, a DOCX, or paste the text into a TXT file."
+        )
+    return text
 
 
-def extract_text_from_pdf(file_path):
-    text = ""
-
+def extract_text_from_pdf(file_path) -> str:
+    parts = []
     try:
         with pdfplumber.open(file_path) as pdf:
             for page in pdf.pages:
                 page_text = page.extract_text()
                 if page_text:
-                    text += page_text + "\n"
-
-    except Exception as e:
-        text = f"Error reading PDF file: {e}"
-
-    return text.strip()
+                    parts.append(page_text)
+    except Exception as exc:
+        raise ResumeParseError(f"Could not read PDF: {exc}") from exc
+    return "\n".join(parts)
 
 
-def extract_text_from_docx(file_path):
+def extract_text_from_docx(file_path) -> str:
     try:
-        text = docx2txt.process(str(file_path))
-        return text.strip()
-
-    except Exception as e:
-        return f"Error reading DOCX file: {e}"
+        return docx2txt.process(str(file_path)) or ""
+    except Exception as exc:
+        raise ResumeParseError(f"Could not read DOCX: {exc}") from exc
 
 
-def extract_text_from_txt(file_path):
+def extract_text_from_txt(file_path) -> str:
     try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as file:
-            return file.read().strip()
-
-    except Exception as e:
-        return f"Error reading TXT file: {e}"
+        return Path(file_path).read_text(encoding="utf-8", errors="ignore")
+    except Exception as exc:
+        raise ResumeParseError(f"Could not read TXT: {exc}") from exc

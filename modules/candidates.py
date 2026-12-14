@@ -1,27 +1,27 @@
 import streamlit as st
-from database.models import get_candidates
+
+from database import models
 
 
 def show_candidates_page():
     st.header("Candidates")
-
-    candidates = get_candidates(st.session_state.username)
+    user = st.session_state.username
+    candidates = models.get_candidates(user)
 
     if not candidates:
         st.info("No candidates uploaded yet.")
         return
 
-    for candidate in candidates:
-        with st.expander(f"{candidate['id']} - {candidate['name']}"):
-            st.write(f"**Email:** {candidate['email']}")
-            st.write(f"**Phone:** {candidate['phone']}")
-            st.write(f"**Resume Path:** {candidate['resume_path']}")
-            st.write(f"**Uploaded At:** {candidate['created_at']}")
-
-            st.subheader("Resume Text")
-            st.text_area(
-                "Extracted Resume Text",
-                candidate["resume_text"],
-                height=250,
-                key=f"resume_text_{candidate['id']}"
-            )
+    query = st.text_input("Search by name or email").strip().lower()
+    for cand in candidates:
+        if query and query not in f"{cand['name']} {cand['email']}".lower():
+            continue
+        with st.expander(f"{cand['id']} - {cand['name']}"):
+            st.write(f"**Email:** {cand['email']}  |  **Phone:** {cand['phone'] or 'n/a'}")
+            st.caption(f"Uploaded at: {cand['created_at']}")
+            st.text_area("Extracted resume text", cand["resume_text"], height=220,
+                         key=f"resume_text_{cand['id']}", disabled=True)
+            if st.button("Delete candidate", key=f"del_cand_{cand['id']}"):
+                models.delete_candidate(cand["id"], user)
+                models.log_event(user, "candidate_deleted", "candidate", cand["id"])
+                st.rerun()

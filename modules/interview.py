@@ -1,114 +1,51 @@
 import streamlit as st
-from database.models import (
-    get_candidates,
-    get_jobs,
-    get_candidate_by_id,
-    get_job_by_id,
-    add_interview_questions,
-    get_interviews,
-    get_existing_interview_questions
-)
-from genai.interview_questions import generate_interview_questions
+
+from config import settings
+from database import models
+from genai.interview import generate_interview_questions
+from services.anonymizer import anonymize
 
 
 def show_interview_page():
-    st.header("AI Interview Question Generator")
+    st.header("Interview Question Generator")
+    user = st.session_state.username
 
-    hr_username = st.session_state.username
-
-    candidates = get_candidates(hr_username)
-    jobs = get_jobs(hr_username)
-
+    candidates, jobs = models.get_candidates(user), models.get_jobs(user)
     if not candidates or not jobs:
         st.warning("Add jobs and candidates first.")
         return
 
-    candidate_map = {f"{c['id']} - {c['name']}": c["id"] for c in candidates}
+    cand_map = {f"{c['id']} - {c['name']}": c["id"] for c in candidates}
     job_map = {f"{j['id']} - {j['title']}": j["id"] for j in jobs}
+    col1, col2 = st.columns(2)
+    candidate_id = cand_map[col1.selectbox("Candidate", list(cand_map))]
+    job_id = job_map[col2.selectbox("Job", list(job_map))]
+    use_llm = st.checkbox("Use local LLM (otherwise template questions)", value=settings.USE_LLM)
 
-    selected_candidate = st.selectbox(
-        "Select Candidate",
-        list(candidate_map.keys())
-    )
+    candidate = models.get_candidate_by_id(candidate_id, user)
+    job = models.get_job_by_id(job_id, user)
+    existing = models.get_existing_interview_questions(candidate_id, job_id, user)
 
-    selected_job = st.selectbox(
-        "Select Job",
-        list(job_map.keys())
-    )
+    if existing:
+        st.success("Saved questions exist for this candidate and job.")
+        st.text_area("Saved questions", existing, height=300, disabled=True)
 
-    candidate_id = candidate_map[selected_candidate]
-    job_id = job_map[selected_job]
+    if st.button("Regenerate questions" if existing else "Generate questions", type="primary"):
+        text, _ = anonymize(candidate["resume_text"] or "", candidate["name"])
+        with st.spinner("Generating..."):
+            questions, source = generate_interview_questions(
+                text, job["title"], job["description"] or "", job["required_skills"] or "", use_llm=use_llm)
+        models.add_interview_questions(candidate_id, job_id, questions, user)
+        models.log_event(user, "interview_generated", "candidate", candidate_id,
+                         {"job_id": job_id, "source": source})
+        if source == "template":
+            st.info("Ollama was not used/available - these are template questions tailored by skill match.")
+        st.text_area("Interview questions", questions, height=300)
 
-    candidate = get_candidate_by_id(candidate_id, hr_username)
-    job = get_job_by_id(job_id, hr_username)
-
-    if candidate is None or job is None:
-        st.error("Candidate or job not found.")
-        return
-
-    existing_questions = get_existing_interview_questions(
-        candidate_id,
-        job_id,
-        hr_username
-    )
-
-    if existing_questions:
-        st.success("Questions already exist for this candidate and job.")
-        st.text_area(
-            "Saved Interview Questions",
-            existing_questions,
-            height=350
-        )
-
-        regenerate = st.checkbox(
-            "Regenerate questions again",
-            value=False
-        )
-    else:
-        regenerate = True
-
-    if st.button("Generate Questions"):
-        if existing_questions and not regenerate:
-            st.warning(
-                "Questions already exist. Tick regenerate if you want new questions."
-            )
-            return
-
-        # Shorter text for faster Ollama response
-        resume_text_short = (candidate["resume_text"] or "")[:400]
-        job_description_short = (job["description"] or "")[:200]
-        required_skills_short = (job["required_skills"] or "")[:200]
-
-        with st.spinner("Generating focused interview questions..."):
-            questions = generate_interview_questions(
-                resume_text_short,
-                job_description_short,
-                required_skills_short
-            )
-
-        add_interview_questions(
-            candidate["id"],
-            job["id"],
-            questions,
-            hr_username
-        )
-
-        st.success("Questions generated.")
-        st.text_area(
-            "Interview Questions",
-            questions,
-            height=350
-        )
-
-    st.subheader("Previous Questions")
-
-    interviews = get_interviews(hr_username)
-
+    st.subheader("Previous questions")
+    interviews = models.get_interviews(user)
     if not interviews:
         st.info("No previous questions found.")
-    else:
-        for interview in interviews:
-            with st.expander(
-                f"{interview['candidate_name']} - {interview['job_title']}"
-            ):
-                st.write(interview["questions"])
+    for iv in interviews:
+        with st.expander(f"{iv['candidate_name']} - {iv['job_title']} ({iv['created_at']})"):
+            st.text(iv["questions"])

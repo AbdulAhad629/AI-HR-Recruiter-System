@@ -5,5 +5,8 @@ venv/
 .env
 data/
 uploads/
-reports/
 *.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.ruff_cache/
